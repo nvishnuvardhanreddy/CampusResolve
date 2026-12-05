@@ -2,6 +2,14 @@
 
 Django complaint and grievance system with email OTP verification, student/faculty roles, branch selection, complaint status tracking, and live dashboards.
 
+## Dashboards and notifications
+
+- Students get personal complaint counts and timelines, plus reference/category/status-only summaries from their department.
+- Faculty and service staff see their assigned workload. HODs see their department. Administrators see college-wide cases, assignment controls, and category/department/monthly analytics.
+- Complaint submission, assignment changes, and status or student-visible progress changes send brief email notices. Emails contain the reference and status, not complaint descriptions or internal notes.
+- Local development prints mail to the terminal by default. For delivery, configure SMTP in `.env`; production defaults to SMTP and needs `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, and `DEFAULT_FROM_EMAIL` set by the host.
+- Run `python manage.py migrate` after pulling updates to add the complaint timeline fields.
+
 ## Run locally in VS Code (Windows PowerShell)
 
 ```powershell

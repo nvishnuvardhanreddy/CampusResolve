@@ -47,8 +47,15 @@ class Complaint(models.Model):
     def __str__(self): return f'{self.reference} — {self.title}'
 
 class ComplaintUpdate(models.Model):
+    class EntryType(models.TextChoices):
+        SYSTEM = 'system', 'System event'
+        ASSIGNMENT = 'assignment', 'Assignment change'
+        STATUS = 'status', 'Status change'
+        PROGRESS = 'progress', 'Progress update'
     complaint = models.ForeignKey(Complaint, on_delete=models.CASCADE, related_name='updates')
     author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
+    entry_type = models.CharField(max_length=12, choices=EntryType.choices, default=EntryType.PROGRESS)
+    status_snapshot = models.CharField(max_length=12, choices=Complaint.Status.choices, blank=True)
     message = models.TextField()
     visible_to_student = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)

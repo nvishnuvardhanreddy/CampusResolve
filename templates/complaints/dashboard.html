@@ -1,65 +1,25 @@
 {% extends 'base.html' %}
 {% block title %}Dashboard · Campus Resolve{% endblock %}
 {% block content %}
-<div class="page-heading">
-  <div>
-    <div class="eyebrow">{{ user.get_role_display|upper }} DASHBOARD{% if user.branch %} · {{ user.get_branch_display|upper }}{% endif %}</div>
-    <h1>{% if user.role == 'student' %}Department complaint overview{% elif user.role == 'hod' %}Department complaints{% else %}Complaint overview{% endif %}</h1>
-    <p>{% if counts.scope == 'college' %}College-wide totals · refresh automatically{% elif counts.scope == 'department' %}Department-wide totals · refresh automatically{% elif counts.scope == 'assigned' %}Cases assigned to your service unit · refresh automatically{% else %}Your cases · refresh automatically{% endif %}</p>
-  </div>
-  {% if can_submit %}<a class="button" href="{% url 'create_complaint' %}">＋ New complaint</a>{% endif %}
-</div>
+<div class="page-heading"><div><div class="eyebrow">{{ user.get_role_display|upper }} DASHBOARD{% if user.branch %} · {{ user.get_branch_display|upper }}{% endif %}</div>
+<h1>{% if user.role == 'student' %}Your complaint dashboard{% elif user.role == 'hod' %}Department dashboard{% elif user.role == 'faculty' %}Faculty workload{% elif user.role == 'library' or user.role == 'maintenance' %}Service dashboard{% else %}Campus complaint dashboard{% endif %}</h1>
+<p>{% if user.role == 'student' %}Track your reports and see privacy-safe department summaries.{% elif user.role == 'faculty' %}Your assigned cases and submitted complaints.{% elif user.role == 'hod' %}Complaints submitted by students in your department.{% elif administrator %}College-wide complaint overview and assignment controls.{% else %}Cases assigned to your service unit.{% endif %}</p></div>
+{% if can_submit %}<a class="button" href="{% url 'create_complaint' %}">＋ New complaint</a>{% endif %}</div>
 
-<section class="stats" id="live-stats" data-url="{% url 'dashboard_counts' %}">
-  <article class="stat-card"><span>Total complaints</span><strong data-count="total">{{ counts.total }}</strong></article>
-  <article class="stat-card"><span>Open / under review</span><strong data-count="active">{{ counts.active }}</strong></article>
-  <article class="stat-card"><span>In progress</span><strong data-count="progress">{{ counts.progress }}</strong></article>
-  <article class="stat-card"><span>Completed</span><strong data-count="completed">{{ counts.completed }}</strong></article>
-</section>
+<section class="stats" id="live-stats" data-url="{% url 'dashboard_counts' %}" aria-label="Complaint statistics" aria-live="polite">
+<article class="stat-card"><span>Total complaints</span><strong data-count="total">{{ counts.total }}</strong></article><article class="stat-card"><span>Open / under review</span><strong data-count="active">{{ counts.active }}</strong></article><article class="stat-card"><span>In progress</span><strong data-count="progress">{{ counts.progress }}</strong></article><article class="stat-card"><span>Completed</span><strong data-count="completed">{{ counts.completed }}</strong></article></section>
+{% if assigned_total %}<p class="subtle">{{ assigned_total }} case{{ assigned_total|pluralize }} currently assigned to you.</p>{% endif %}
 
-{% if user.role == 'faculty' %}<p class="subtle">The totals above are college-wide. Complaint details below are limited to cases assigned to you and cases you submitted.</p>{% endif %}
-{% if user.role == 'hod' %}<p class="subtle">You can review and update complaints submitted by students in your department.</p>{% endif %}
-{% if user.role == 'maintenance' or user.role == 'library' %}<p class="subtle">You can review and update complaints assigned to your service unit.</p>{% endif %}
-{% if user.role == 'admin' or user.is_superuser %}<p class="subtle">You can view and manage complaints across all departments. Set the receiving unit and assign department complaints to approved faculty, or route Library and Maintenance cases to their service accounts from Admin.</p>{% endif %}
+{% if analytics %}<section class="analytics" aria-labelledby="analytics-title"><h2 id="analytics-title">Complaint analytics</h2><div class="analytics-grid">
+<article class="panel"><h3>By category</h3>{% for row in analytics.categories %}<div class="metric-row"><span>{{ row.label }}</span><strong>{{ row.total }}</strong><div class="bar"><i style="width:{{ row.percent }}%"></i></div></div>{% empty %}<p class="subtle">No data yet.</p>{% endfor %}</article>
+{% if administrator %}<article class="panel"><h3>By department</h3>{% for row in analytics.departments %}<div class="metric-row"><span>{{ row.label }}</span><strong>{{ row.total }}</strong><div class="bar"><i style="width:{{ row.percent }}%"></i></div></div>{% empty %}<p class="subtle">No data yet.</p>{% endfor %}</article>{% endif %}
+<article class="panel"><h3>Recent months</h3>{% for row in analytics.monthly %}<div class="metric-row"><span>{{ row.label }}</span><strong>{{ row.total }}</strong><div class="bar"><i style="width:{{ row.percent }}%"></i></div></div>{% empty %}<p class="subtle">No data yet.</p>{% endfor %}</article></div></section>{% endif %}
 
-{% if user.role == 'student' %}
-  <h2>Department issue summaries</h2>
-  <p class="subtle">For privacy, summaries show only a reference, category, and status. Open your own cases below for full details.</p>
-  {% if department_summaries %}
-    <div class="table-wrap"><table><thead><tr><th>Reference</th><th>Category</th><th>Status</th></tr></thead><tbody>
-    {% for item in department_summaries %}<tr><td>{{ item.reference }}</td><td>{{ item.get_category_display }}</td><td><span class="status {{ item.status }}">{{ item.get_status_display }}</span></td></tr>{% endfor %}
-    </tbody></table></div>
-  {% else %}<div class="empty"><h2>No department issues yet</h2><p>Submitted reports from your department will appear here as private summaries.</p></div>{% endif %}
+{% if user.role == 'student' %}<section class="summary-section"><h2>Department issue summaries <span class="count-chip">{{ department_summary_count }}</span></h2><p class="subtle">For privacy, these summaries show only the reference, category, and status. Open your own cases below for full details.</p>
+{% if department_summaries %}<div class="table-wrap"><table><caption class="sr-only">Privacy-safe complaint summaries for your department</caption><thead><tr><th scope="col">Reference</th><th scope="col">Category</th><th scope="col">Status</th></tr></thead><tbody>{% for item in department_summaries %}<tr><td>{{ item.reference }}</td><td>{{ item.get_category_display }}</td><td><span class="status {{ item.status }}">{{ item.get_status_display }}</span></td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="empty">No department summaries are available yet.</p>{% endif %}</section>{% endif %}
 
-  <h2 class="section-heading">My complaints</h2>
-{% endif %}
-
-{% if complaints %}
-  <div class="table-wrap"><table><thead><tr><th>Reference</th><th>Complaint</th><th>Category</th><th>Assigned unit</th>{% if user.role != 'student' %}<th>Student</th>{% endif %}<th>Status</th><th>Updated</th></tr></thead><tbody>
-  {% for item in complaints %}<tr><td><a href="{% url 'complaint_detail' item.pk %}">{{ item.reference }}</a></td><td>{{ item.title }}</td><td>{{ item.get_category_display }}</td><td>{{ item.get_assigned_unit_display }}</td>{% if user.role != 'student' %}<td>{{ item.student.get_full_name|default:item.student.username }} · {{ item.student.get_branch_display }}</td>{% endif %}<td><span class="status {{ item.status }}">{{ item.get_status_display }}</span></td><td>{{ item.updated_at|date:'M j, Y' }}</td></tr>{% endfor %}
-  </tbody></table></div>
-{% elif user.role != 'student' %}
-  <div class="empty"><h2>{% if user.role == 'faculty' %}No cases assigned yet{% else %}No complaints yet{% endif %}</h2><p>{% if user.role == 'faculty' %}When an administrator assigns cases to you, they will appear here.{% else %}Complaints in your access scope will appear here.{% endif %}</p></div>
-{% elif not department_summaries %}
-  <div class="empty"><h2>No complaints submitted by you yet</h2><p>Your submissions and updates will appear here.</p><a class="button" href="{% url 'create_complaint' %}">Submit a complaint</a></div>
-{% endif %}
-
-<script>
-(() => {
-  const box = document.getElementById('live-stats');
-  if (!box) return;
-  const refresh = async () => {
-    try {
-      const response = await fetch(box.dataset.url, {headers: {'X-Requested-With': 'XMLHttpRequest'}});
-      if (!response.ok) return;
-      const data = await response.json();
-      for (const key of ['total', 'active', 'progress', 'completed']) {
-        const item = box.querySelector(`[data-count="${key}"]`);
-        if (item) item.textContent = data[key];
-      }
-    } catch (error) {}
-  };
-  window.setInterval(refresh, 15000);
-})();
-</script>
+<section class="case-section"><div class="section-title"><div><h2>{{ complaints_heading }}</h2><p class="subtle">Select a reference to view its status timeline and updates.</p></div></div>
+<form method="get" class="filter-form" role="search" aria-label="Filter complaints">{% for field in filters %}<div><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</div>{% endfor %}<button class="button small">Apply filters</button><a class="button secondary small" href="{% url 'dashboard' %}">Clear</a></form>
+{% if complaints %}<div class="table-wrap"><table><caption class="sr-only">{{ complaints_heading }}</caption><thead><tr><th scope="col">Reference</th><th scope="col">Complaint</th><th scope="col">Category</th><th scope="col">Assigned unit</th>{% if user.role != 'student' %}<th scope="col">Student</th>{% endif %}<th scope="col">Status</th><th scope="col">Updated</th></tr></thead><tbody>{% for item in complaints %}<tr><td><a href="{% url 'complaint_detail' item.pk %}">{{ item.reference }}</a></td><td>{{ item.title }}</td><td>{{ item.get_category_display }}</td><td>{{ item.get_assigned_unit_display }}{% if item.assigned_to %}<small class="table-sub">{{ item.assigned_to.get_full_name|default:item.assigned_to.email }}</small>{% endif %}</td>{% if user.role != 'student' %}<td>{{ item.student.get_full_name|default:item.student.username }} · {{ item.student.get_branch_display }}</td>{% endif %}<td><span class="status {{ item.status }}">{{ item.get_status_display }}</span></td><td>{{ item.updated_at|date:'M j, Y' }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty"><h3>{% if user.role == 'student' %}No complaints submitted by you yet{% elif user.role == 'faculty' %}No cases assigned yet{% else %}No complaints found{% endif %}</h3><p>{% if user.role == 'student' %}Your submissions and updates will appear here.{% elif user.role == 'faculty' %}Cases assigned by an administrator will appear here.{% else %}Try changing the filters or check back later.{% endif %}</p>{% if can_submit %}<a class="button" href="{% url 'create_complaint' %}">Submit a complaint</a>{% endif %}</div>{% endif %}</section>
+<script>(()=>{const box=document.getElementById('live-stats');if(!box)return;const refresh=async()=>{try{const response=await fetch(box.dataset.url,{headers:{'X-Requested-With':'XMLHttpRequest'}});if(!response.ok)return;const data=await response.json();for(const key of ['total','active','progress','completed']){const item=box.querySelector(`[data-count="${key}"]`);if(item)item.textContent=data[key]}}catch(error){}};window.setInterval(refresh,15000)})();</script>
 {% endblock %}

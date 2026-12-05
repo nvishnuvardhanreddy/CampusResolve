@@ -12,6 +12,17 @@ class UpdateForm(forms.Form):
     status = forms.ChoiceField(choices=Complaint.Status.choices)
     resolution = forms.CharField(required=False, widget=forms.Textarea(attrs={'rows': 3}))
 
+class ComplaintFilterForm(forms.Form):
+    q = forms.CharField(required=False, label='Search', max_length=80, widget=forms.TextInput(attrs={'placeholder': 'Reference or complaint title'}))
+    status = forms.ChoiceField(required=False, choices=[('', 'All statuses')] + list(Complaint.Status.choices), label='Status')
+    category = forms.ChoiceField(required=False, choices=[('', 'All categories')] + list(Complaint.CATEGORIES), label='Category')
+    department = forms.ChoiceField(required=False, choices=[('', 'All departments')] + list(User.Branch.choices), label='Department')
+
+    def __init__(self, *args, include_department=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not include_department:
+            self.fields.pop('department')
+
 class ComplaintAssignmentForm(forms.ModelForm):
     assigned_to = forms.ModelChoiceField(
         queryset=User.objects.filter(
