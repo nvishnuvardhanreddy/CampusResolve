@@ -1,3 +1,4 @@
+import logging
 import secrets
 from datetime import timedelta
 from smtplib import SMTPException
@@ -13,6 +14,8 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 from .forms import ProfileForm, SignUpForm
 from .models import EmailOTP
+
+logger = logging.getLogger(__name__)
 
 DEMO_ACCOUNTS = {
     'student1': ('student1@demo.campusresolve.local', 'student'),
@@ -70,7 +73,8 @@ def signup(request):
         try:
             send_code(user)
             messages.success(request, 'We sent a six-digit verification code to your email address.')
-        except (SMTPException, OSError, RuntimeError):
+        except (SMTPException, OSError, RuntimeError) as exc:
+            logger.exception('OTP email delivery failed during signup (%s).', type(exc).__name__)
             messages.error(request, 'We could not send the verification email. Check the email settings and try sending a new code.')
         return redirect('verify_email')
     return render(request, 'accounts/signup.html', {'form': form})
@@ -119,7 +123,8 @@ def resend_code(request):
         try:
             if send_code(user): messages.success(request, 'A new code has been sent.')
             else: messages.warning(request, 'Please wait a minute before requesting another code.')
-        except (SMTPException, OSError, RuntimeError):
+        except (SMTPException, OSError, RuntimeError) as exc:
+            logger.exception('OTP email delivery failed during resend (%s).', type(exc).__name__)
             messages.error(request, 'We could not send the email. Check SMTP settings and try again shortly.')
         return redirect('verify_email')
     return redirect('signup')
