@@ -184,7 +184,13 @@ def complaint_detail(request, pk):
     assigned_staff = request.user.role in ('maintenance', 'library') and complaint.assigned_to_id == request.user.id
     administrator = request.user.is_superuser or request.user.role == 'admin'
     hod = request.user.role == 'hod' and complaint.student.branch == request.user.branch
-    allowed = administrator or hod or complaint.student_id == request.user.id or (faculty and complaint.assigned_to_id == request.user.id) or assigned_staff
+    summary_access = (
+        request.user.role == 'student'
+        and bool(request.user.branch)
+        and complaint.student_id != request.user.id
+        and complaint.student.branch == request.user.branch
+    )
+    allowed = administrator or hod or summary_access or complaint.student_id == request.user.id or (faculty and complaint.assigned_to_id == request.user.id) or assigned_staff
     if not allowed: return render(request, '403.html', status=403)
     staff_access = administrator or hod or (faculty and complaint.assigned_to_id == request.user.id) or assigned_staff
     form = UpdateForm(initial={'status': complaint.status, 'resolution': complaint.resolution})
@@ -246,7 +252,15 @@ def complaint_detail(request, pk):
     elif not (request.method == 'POST' and staff_access and request.POST.get('action') == 'update'):
         form = UpdateForm(initial={'status': complaint.status, 'resolution': complaint.resolution})
     updates = list(complaint.updates.all())
-    if complaint.student_id == request.user.id: updates = updates.filter(visible_to_student=True)
+    if complaint.student_id == request.user.id:
+        updates = [update for update in updates if update.visible_to_student]
+    elif summary_access:
+        updates = [
+            update for update in updates
+            if update.visible_to_student and update.entry_type in (
+                ComplaintUpdate.EntryType.SYSTEM, ComplaintUpdate.EntryType.STATUS,
+            )
+        ]
     latest_status_events = {}
     for update in updates:
         if update.status_snapshot and update.entry_type in (ComplaintUpdate.EntryType.SYSTEM, ComplaintUpdate.EntryType.STATUS):
@@ -263,5 +277,6 @@ def complaint_detail(request, pk):
     return render(request, 'complaints/complaint_detail.html', {
         'complaint': complaint, 'updates': updates, 'form': form,
         'staff_access': staff_access, 'administrator': administrator,
+        'summary_access': summary_access,
         'assignment_form': assignment_form, 'status_timeline': status_timeline,
     })

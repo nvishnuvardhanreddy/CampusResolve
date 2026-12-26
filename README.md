@@ -22,6 +22,8 @@ python manage.py runserver
 
 Open http://127.0.0.1:8000/. Create the first administrator with `python manage.py createsuperuser`; use `/admin/` to approve faculty accounts and assign complaint cases.
 
+To create the local one-click demo accounts for students, faculty, HOD, maintenance, library, and admin, plus sample complaints in different stages, run `python manage.py seed_demo_data`. The command refuses to run when `DEBUG=0`; demo login is intended for local demonstrations only.
+
 For local Gmail OTP delivery, copy `.env.example` to `.env`, set `EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend`, and add the sender's Google App Password to `EMAIL_HOST_PASSWORD`. Never commit `.env` or share the App Password.
 
 ## Deploy with Render
